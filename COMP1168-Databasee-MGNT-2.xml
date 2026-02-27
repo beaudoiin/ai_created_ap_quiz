@@ -1,0 +1,3363 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+========================================
+QUIZ ENGINE - XML STRUCTURE GUIDE
+========================================
+
+This document defines the REQUIRED structure
+for all quiz, lab, and AI-driven content used by the engine.
+
+Follow this contract strictly.
+
+========================================
+ROOT STRUCTURE
+========================================
+
+There must be exactly ONE root element:
+
+<Quiz>
+    <Question>...</Question>
+    <Question>...</Question>
+</Quiz>
+
+Rules:
+
+• Only ONE <Quiz> root element per XML file.
+• All <Question> elements must be direct children of <Quiz>.
+• No content outside <Quiz> is allowed.
+• No nested <Quiz> elements allowed.
+
+Multiple quizzes require multiple XML files.
+
+========================================
+QUESTION ELEMENT
+========================================
+
+<Question id="L1-Q1" type="MPCSingle">
+
+Required attributes:
+• id
+• type
+
+The engine behavior depends entirely on these.
+
+========================================
+ID ATTRIBUTE (REQUIRED)
+========================================
+
+Format convention examples:
+
+L1-Q1
+L2-Q15
+L3-Q17
+LAB1-1
+LABA-2
+EXAM1-Q3
+SIM7-1
+
+Everything before the FIRST dash (-)
+is considered the grouping prefix.
+
+Examples:
+
+L1-Q1      → prefix = L1
+LAB1-2     → prefix = LAB1
+LABA-1     → prefix = LABA
+L7B-Q3     → prefix = L7B
+SIM6-4     → prefix = SIM6
+
+Grouping is numeric-aware:
+
+• L6, LAB6, SIM6 are grouped by number 6.
+• L7B remains grouped under lecture 7.
+• Prefix suffix letters are preserved.
+
+If id does NOT contain a dash (-):
+• The item runs.
+• It does NOT appear in lecture filtering.
+
+========================================
+TYPE ATTRIBUTE (REQUIRED)
+========================================
+
+Valid values:
+
+type="MPCSingle"
+type="MPCMulti"
+type="Boolean"
+type="Lab"
+type="OpenResponse"
+
+Values are case-sensitive unless parser allows ignoreCase.
+
+If type is invalid or missing,
+behavior is undefined.
+
+========================================
+QUIZ TYPES
+========================================
+
+MPCSingle
+
+• User selects ONE option.
+• Exactly ONE option must have correct="true".
+
+MPCMulti
+
+• User toggles multiple answers.
+• Presses Enter to confirm.
+• One or more options may have correct="true".
+• Order does not matter.
+
+Boolean
+
+• Exactly two options allowed.
+• Keys MUST be:
+    Y
+    N
+• Exactly ONE must have correct="true".
+
+Lab
+
+• Instructional task.
+• No scoring.
+• No Option elements required.
+• Supports Done and Skip actions.
+
+OpenResponse
+
+• User provides typed or file-based submission.
+• Submission is evaluated using the AI engine.
+• AI returns structured JSON.
+• May optionally generate follow-up reinforcement questions.
+
+========================================
+OPEN RESPONSE (AI-DRIVEN)
+========================================
+
+OpenResponse questions are evaluated using an external AI model.
+
+Structure:
+
+<Question id="L5-OR1" type="OpenResponse">
+    <Text>Explain the difference between STDOUT and STDERR.</Text>
+    <Lesson>
+        Must include:
+        - Definition of STDOUT
+        - Definition of STDERR
+        - Explanation of separation
+        - Mention of file descriptors
+        - Redirection syntax examples
+    </Lesson>
+</Question>
+
+Rules:
+
+• <Text> is required.
+• <Lesson> acts as grading rubric.
+• No <Option> elements allowed.
+• No correct="true" attributes allowed.
+• AI evaluates submission against rubric.
+• AI returns:
+    - correctness
+    - score (0–10)
+    - confidence
+    - strengths
+    - improvements
+    - teaching explanation
+    - optional follow-up quiz questions
+
+AI Reinforcement:
+
+If performance is weak or incomplete,
+AI may generate additional structured questions
+in standard quiz format:
+
+• MPCSingle
+• MPCMulti
+• Boolean
+
+These reinforcement questions must follow
+ALL engine structure rules.
+
+========================================
+TEXT ELEMENT
+========================================
+
+<Text>
+Prompt shown to user.
+</Text>
+
+Required for:
+• MPCSingle
+• MPCMulti
+• Boolean
+• OpenResponse
+
+Not required for:
+• Lab
+
+========================================
+OPTION ELEMENT
+========================================
+
+<Option key="A">
+    <Answer>Displayed answer text</Answer>
+    <Explanation>Explanation for this specific option</Explanation>
+</Option>
+
+Required inside each Option:
+
+• key
+• <Answer>
+• <Explanation>
+
+========================================
+OPTION KEY RULES
+========================================
+
+For MPCSingle and MPCMulti:
+
+• Keys must be sequential uppercase letters.
+• A, B, C, D, E...
+• Do not skip letters.
+• Do not exceed Z.
+• No lowercase.
+• No numbers.
+
+For Boolean:
+
+• Keys must be Y and N only.
+
+========================================
+CORRECT ATTRIBUTE
+========================================
+
+Mark correct answers using:
+
+correct="true"
+
+If omitted:
+Option is treated as incorrect.
+
+Rules:
+
+• MPCSingle: Exactly ONE correct option.
+• MPCMulti: One or more correct options.
+• Boolean: Exactly one correct.
+• Lab: Not applicable.
+• OpenResponse: Not applicable.
+
+========================================
+LESSON ELEMENT
+========================================
+
+For quiz types:
+<Lesson> is REQUIRED.
+
+For Lab:
+<Lesson> is OPTIONAL but recommended.
+
+For OpenResponse:
+<Lesson> acts as grading rubric.
+
+Lesson must:
+
+• Teach the concept clearly.
+• Be complete and instructional.
+• Stand alone.
+• Avoid raw XML characters (< > &).
+
+Escape operators:
+
+&lt;
+&gt;
+&lt;=
+&gt;=
+&lt;&gt;
+
+Or use CDATA:
+
+<![CDATA[
+Text with < > symbols.
+]]>
+
+========================================
+HINT ELEMENT
+========================================
+
+<Hint>
+Optional hint shown when user presses H.
+</Hint>
+
+If omitted:
+Hint option is not shown.
+
+========================================
+LAB STRUCTURE
+========================================
+
+For type="Lab":
+
+Required:
+• id
+• type="Lab"
+• <Title>
+• <Instructions>
+
+Optional:
+• <Description>
+• <Hint>
+• <Lesson>
+
+Lab does NOT use:
+• <Option>
+• correct="true"
+
+========================================
+SCORING RULE
+========================================
+
+Quiz types:
+
+If user answers incorrectly even once,
+the question is permanently marked wrong.
+
+Lab:
+
+No scoring.
+
+OpenResponse:
+
+Score determined by AI (0–10).
+
+Reinforcement quiz scoring follows standard rules.
+
+========================================
+DISPLAY BEHAVIOR
+========================================
+
+Quiz:
+
+• Heading colors controlled by program.
+• Explanation header colored by correctness.
+• Explanation body shown in yellow.
+• Boolean expects Y/N input.
+
+OpenResponse:
+
+• AI evaluation screen displayed.
+• Score and confidence color-coded.
+• Feedback and teaching shown in paragraphs.
+• Optional reinforcement test may follow.
+
+Lab:
+
+• Heading shows: ID - Title.
+• Description shown in grey.
+• Instructions auto-formatted.
+• Supports:
+    [D] Done
+    [S] Skip
+    [H] Hint
+    [L] Lesson
+
+========================================
+WHAT MUST NEVER BE DONE
+========================================
+
+• Never omit <Quiz> root.
+• Never include multiple <Quiz> roots.
+• Never mix Boolean keys with A/B.
+• Never omit correct="true" where required.
+• Never include Options inside Lab.
+• Never include Options inside OpenResponse.
+
+========================================
+BEST PRACTICES
+========================================
+
+1. Escape < and > properly.
+2. Write complete, instructional Lessons.
+3. Write meaningful explanations for ALL options.
+4. Distribute correct answers.
+5. Vary difficulty.
+6. Follow id prefix convention strictly.
+7. Keep structure clean and consistent.
+8. For OpenResponse, write clear grading rubrics inside <Lesson>.
+
+========================================
+END OF STRUCTURE GUIDE
+========================================
+-->
+
+<Quiz title="COMP 1168 - Data Management II">
+	<Question id="L1-Q1" type="MPCSingle">
+		<Text>According to the lecture slides, what is a database?</Text>
+
+		<Hint>
+			A database is defined in terms of how data is stored and organized electronically.
+		</Hint>
+
+		<Lesson>
+			A database is defined in the slides as data stored electronically (in a computer) in tables.
+			It is not merely the software (DBMS) itself, but the structured collection of data.
+			The emphasis is on organization — specifically, data arranged in tables consisting of rows and columns.
+			This definition distinguishes databases from flat files, which may store data without structured relational organization.
+			The concept of structured storage is foundational because every other topic — keys, relationships, normalization — depends on this tabular model.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>A collection of paper forms stored in filing cabinets</Answer>
+			<Explanation>
+				Incorrect. The lecture specifically defines databases as electronic storage systems. Paper filing systems are analog storage and not databases in the relational sense discussed.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Data stored electronically in tables</Answer>
+			<Explanation>
+				Correct. The slides explicitly define a database as data stored electronically in tables composed of rows and columns.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>The DBMS software installed on a server</Answer>
+			<Explanation>
+				Incorrect. The DBMS is the software that manages databases, but the database itself refers to the structured data.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A single unstructured text file</Answer>
+			<Explanation>
+				Incorrect. That describes a flat file model. A relational database stores data in structured tables with relationships.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q2" type="MPCSingle">
+		<Text>How is a table described in the relational model?</Text>
+
+		<Hint>
+			Think in terms of dimensional structure — rows and columns.
+		</Hint>
+
+		<Lesson>
+			A table in a relational database is described as a two-dimensional data structure.
+			The vertical dimension consists of columns (also called fields), which represent attributes of the entity.
+			The horizontal dimension consists of rows (also called records), which represent individual instances of the entity.
+			This two-dimensional grid structure is central to the relational paradigm.
+			Understanding this structure helps explain how primary keys uniquely identify rows and how foreign keys connect tables together.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>A one-dimensional list of values</Answer>
+			<Explanation>
+				Incorrect. A table contains both rows and columns, making it two-dimensional rather than one-dimensional.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>A two-dimensional structure composed of rows and columns</Answer>
+			<Explanation>
+				Correct. Tables consist of vertical columns and horizontal rows.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A three-tier architectural component</Answer>
+			<Explanation>
+				Incorrect. Architecture refers to system design, not the internal structure of a table.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A network graph of entities</Answer>
+			<Explanation>
+				Incorrect. A network graph describes a network model, not the relational table structure.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q3" type="MPCSingle">
+		<Text>What is a primary key?</Text>
+
+		<Hint>
+			The word "uniquely" is essential to the definition.
+		</Hint>
+
+		<Lesson>
+			A primary key is a column, or set of columns, that uniquely identifies each row in a table.
+			It ensures that no two rows can have the same key value.
+			Primary keys cannot contain NULL values because uniqueness must be guaranteed.
+			In some cases, a primary key may be composite, meaning multiple columns together provide uniqueness.
+			Primary keys are foundational to relational integrity because foreign keys reference them to establish relationships between tables.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>A column that may contain duplicate values</Answer>
+			<Explanation>
+				Incorrect. A primary key must uniquely identify rows and therefore cannot contain duplicates.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>A column or set of columns that uniquely identifies a row</Answer>
+			<Explanation>
+				Correct. Uniqueness is the defining characteristic of a primary key.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A column that can contain NULL values</Answer>
+			<Explanation>
+				Incorrect. Primary keys cannot contain NULL because each row must have a unique identifier.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A column that automatically creates relationships</Answer>
+			<Explanation>
+				Incorrect. Relationships are created through foreign keys referencing primary keys, not by the primary key alone.
+			</Explanation>
+		</Option>
+	</Question>
+	<Question id="L1-Q4" type="MPCSingle">
+		<Text>What is a foreign key in the relational model?</Text>
+
+		<Hint>
+			A foreign key connects two tables by referencing something that already exists.
+		</Hint>
+
+		<Lesson>
+			A foreign key is a column (or set of columns) in one table that references the primary key of another table.
+			Its purpose is to establish and enforce a relationship between two tables.
+			The table containing the foreign key is typically called the child table, while the referenced table is the parent table.
+			A foreign key ensures referential integrity, meaning that the value stored must either match an existing primary key value in the parent table or be NULL (if optional).
+			Without foreign keys, relationships between tables would not be enforceable at the database level.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>A column that uniquely identifies rows in its own table</Answer>
+			<Explanation>
+				Incorrect. That describes a primary key, not a foreign key.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>A column that references the primary key of another table</Answer>
+			<Explanation>
+				Correct. A foreign key establishes a relationship by referencing a primary key in another table.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A column that cannot contain duplicate values</Answer>
+			<Explanation>
+				Incorrect. Foreign keys may contain duplicates because many child rows can reference the same parent.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A column that must always be auto-incremented</Answer>
+			<Explanation>
+				Incorrect. Auto-increment is unrelated to whether a column is a foreign key.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q5" type="MPCSingle">
+		<Text>What is meant by the relational database model?</Text>
+
+		<Hint>
+			Think about how data is stored and how tables relate to each other.
+		</Hint>
+
+		<Lesson>
+			The relational database model stores data in multiple related tables rather than in one large table.
+			Tables are connected using primary keys and foreign keys to represent relationships between entities.
+			This approach reduces redundancy and allows logical separation of different types of data.
+			For example, customer data and order data are stored in separate tables but connected through keys.
+			The relational model is one of several database paradigms, but it is the foundation of most modern SQL-based systems.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>All data is stored in a single large table</Answer>
+			<Explanation>
+				Incorrect. The relational model intentionally divides data into multiple related tables.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Data is stored in multiple tables that are related using keys</Answer>
+			<Explanation>
+				Correct. Relationships between tables are implemented using primary and foreign keys.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Data is stored as a hierarchical tree structure</Answer>
+			<Explanation>
+				Incorrect. That describes the hierarchical database model, not the relational model.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Data is stored as a network graph without tables</Answer>
+			<Explanation>
+				Incorrect. That describes the network model, not the relational model.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q6" type="MPCSingle">
+		<Text>What is an ER (Entity-Relationship) diagram?</Text>
+
+		<Hint>
+			It is created before the database is physically implemented.
+		</Hint>
+
+		<Lesson>
+			An ER diagram is a conceptual model that represents entities and the relationships between them.
+			An entity is an abstraction of a real-world object about which data is stored, and attributes describe properties of that entity.
+			ER diagrams are used during the design phase before creating actual tables in the database.
+			They help developers visualize structure, cardinality, and relationships clearly.
+			Crow’s Foot notation is a commonly used symbol system for representing these relationships.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>A SQL query result set</Answer>
+			<Explanation>
+				Incorrect. A query result set shows data, not the structure of entities and relationships.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>A diagram that shows entities and how they relate to each other</Answer>
+			<Explanation>
+				Correct. ER diagrams model entities and their relationships conceptually.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A database backup file</Answer>
+			<Explanation>
+				Incorrect. Backups store data, not design diagrams.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A type of SQL dialect</Answer>
+			<Explanation>
+				Incorrect. ER diagrams are modeling tools, not SQL language variations.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q7" type="MPCSingle">
+		<Text>In the client-server architecture described in the slides, what is the role of the DBMS?</Text>
+
+		<Hint>
+			Front-end vs back-end processing.
+		</Hint>
+
+		<Lesson>
+			In a client-server database architecture, the DBMS (Database Management System) performs back-end processing.
+			This includes executing SQL queries, enforcing constraints, managing storage, and maintaining integrity.
+			Client software, such as MySQL Workbench, handles front-end interaction with the user.
+			The client sends SQL statements to the server through a data access API, and the server processes those requests.
+			Understanding this separation helps clarify how distributed systems manage workload and responsibilities.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>It performs front-end user interaction</Answer>
+			<Explanation>
+				Incorrect. The client application handles front-end interaction.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>It performs back-end processing of database operations</Answer>
+			<Explanation>
+				Correct. The DBMS executes queries and manages data internally.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>It draws ER diagrams</Answer>
+			<Explanation>
+				Incorrect. Diagram creation is handled by design tools.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>It replaces the need for SQL</Answer>
+			<Explanation>
+				Incorrect. SQL is the language used to communicate with the DBMS.
+			</Explanation>
+		</Option>
+	</Question>
+	<Question id="L1-Q8" type="MPCSingle">
+		<Text>What distinguishes a two-tier architecture from a three-tier architecture?</Text>
+
+		<Hint>
+			Count the logical layers between user and database.
+		</Hint>
+
+		<Lesson>
+			A two-tier architecture consists of a client application communicating directly with the database server.
+			The client handles presentation and some logic, while the server handles data storage and processing.
+			In a three-tier architecture, an additional middle layer (often called the application server or business logic layer) sits between client and database.
+			This middle layer handles business rules, validation, and processing before data reaches the database.
+			Three-tier architecture improves scalability, security, and maintainability compared to two-tier systems.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Two-tier has two databases</Answer>
+			<Explanation>
+				Incorrect. Tier refers to architectural layers, not number of databases.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Three-tier adds an intermediate application layer between client and database</Answer>
+			<Explanation>
+				Correct. The additional layer separates presentation from business logic.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Three-tier removes the client entirely</Answer>
+			<Explanation>
+				Incorrect. The client still exists in three-tier architecture.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Two-tier always uses cloud storage</Answer>
+			<Explanation>
+				Incorrect. Cloud usage is independent of tier architecture.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q9" type="MPCSingle">
+		<Text>What is the role of a Data Access API in database architecture?</Text>
+
+		<Hint>
+			Think about how the client communicates with the DBMS.
+		</Hint>
+
+		<Lesson>
+			A Data Access API acts as an interface between the client application and the database server.
+			It allows programs to send SQL commands and receive results without needing to manage low-level network communication.
+			Examples include ODBC, JDBC, and other database connectors.
+			This abstraction simplifies application development and improves portability.
+			The API ensures standardized communication between application code and the DBMS.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>It stores data permanently</Answer>
+			<Explanation>
+				Incorrect. Data storage is handled by the DBMS.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>It enables communication between client applications and the database server</Answer>
+			<Explanation>
+				Correct. APIs transmit SQL statements and results.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>It replaces SQL</Answer>
+			<Explanation>
+				Incorrect. APIs send SQL commands;
+they do not replace the language.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>It defines ER diagrams</Answer>
+			<Explanation>
+				Incorrect. ER diagrams are design tools.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q10" type="MPCSingle">
+		<Text>Which of the following data types is used for fixed-length character storage?</Text>
+
+		<Hint>
+			One type always reserves the same number of characters.
+		</Hint>
+
+		<Lesson>
+			CHAR is a fixed-length character data type.
+			When a CHAR field is defined with a certain length, it always reserves that amount of storage, even if the stored string is shorter.
+			VARCHAR, in contrast, is variable-length and only stores the actual characters used.
+			Understanding the difference affects storage efficiency and sometimes performance.
+			Choosing between CHAR and VARCHAR depends on whether the data length is consistent.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>CHAR</Answer>
+			<Explanation>
+				Correct. CHAR reserves a fixed amount of space.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>VARCHAR</Answer>
+			<Explanation>
+				Incorrect. VARCHAR is variable-length.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>INT</Answer>
+			<Explanation>
+				Incorrect. INT stores whole numbers.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>DATE</Answer>
+			<Explanation>
+				Incorrect. DATE stores date values.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q11" type="MPCMulti">
+		<Text>Which data types are used for numeric storage according to the slides?</Text>
+
+		<Hint>
+			Separate whole numbers from fractional numbers.
+		</Hint>
+
+		<Lesson>
+			INT is used for whole numbers without decimal fractions.
+			DECIMAL is used for precise fractional numbers, especially in financial calculations where rounding errors are unacceptable.
+			FLOAT is used for approximate fractional values and may introduce floating-point precision differences.
+			Understanding the difference between DECIMAL and FLOAT is important for monetary data.
+			Choosing incorrect numeric types can cause rounding or precision issues.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>INT</Answer>
+			<Explanation>
+				Correct. INT stores whole numbers.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>DECIMAL</Answer>
+			<Explanation>
+				Correct. DECIMAL stores precise fractional values.
+			</Explanation>
+		</Option>
+
+		<Option key="C" correct="true">
+			<Answer>FLOAT</Answer>
+			<Explanation>
+				Correct. FLOAT stores approximate fractional values.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>VARCHAR</Answer>
+			<Explanation>
+				Incorrect. VARCHAR stores text.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q12" type="MPCSingle">
+		<Text>What does a NULL value represent?</Text>
+
+		<Hint>
+			NULL is not the same as zero or empty string.
+		</Hint>
+
+		<Lesson>
+			NULL represents the absence of a value.
+			It does not mean zero, false, or an empty string.
+			NULL indicates that the value is unknown, undefined, or not applicable.
+			In relational databases, NULL affects comparison operations and requires special handling in SQL.
+			Understanding NULL is critical for writing correct WHERE clauses and enforcing constraints.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Zero</Answer>
+			<Explanation>
+				Incorrect. Zero is a numeric value, while NULL means no value.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>No value or unknown value</Answer>
+			<Explanation>
+				Correct. NULL represents missing or undefined data.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>An empty string</Answer>
+			<Explanation>
+				Incorrect. An empty string is a valid value;
+NULL is absence of value.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A default value</Answer>
+			<Explanation>
+				Incorrect. A default value is assigned automatically;
+NULL means nothing was assigned.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q13" type="MPCSingle">
+		<Text>What is an auto-increment column?</Text>
+
+		<Hint>
+			It automatically generates sequential values.
+		</Hint>
+
+		<Lesson>
+			An auto-increment column automatically generates a new sequential numeric value whenever a new row is inserted.
+			It is commonly used for primary keys to guarantee uniqueness without manual assignment.
+			Auto-increment simplifies data insertion by removing the need for user-generated identifiers.
+			However, it does not replace the concept of primary keys — it is simply one method of implementing them.
+			Different DBMS systems may use slightly different syntax for auto-increment.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>A column that automatically generates unique sequential values</Answer>
+			<Explanation>
+				Correct. Auto-increment ensures automatic numeric progression.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>A column that stores foreign keys</Answer>
+			<Explanation>
+				Incorrect. Foreign keys reference another table.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A column that allows NULL only</Answer>
+			<Explanation>
+				Incorrect. Auto-increment columns usually do not allow NULL.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A column that stores decimal fractions</Answer>
+			<Explanation>
+				Incorrect. That describes DECIMAL.
+			</Explanation>
+		</Option>
+	</Question>
+	<Question id="L1-Q14" type="MPCSingle">
+		<Text>What is a default value in a database column?</Text>
+
+		<Hint>
+			It is used when no explicit value is provided during INSERT.
+		</Hint>
+
+		<Lesson>
+			A default value is a predefined value that is automatically assigned to a column when no explicit value is provided during insertion.
+			It ensures that columns do not remain NULL unintentionally when a meaningful fallback value exists.
+			Default values are especially useful for status fields, timestamps, or boolean flags.
+			Unlike NULL, a default value represents a real value chosen by the designer.
+			Proper use of defaults can reduce data entry errors and improve consistency.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>A value that replaces NULL automatically in every query</Answer>
+			<Explanation>
+				Incorrect. A default value is applied during insertion, not during querying.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>A value automatically assigned when no value is provided during insertion</Answer>
+			<Explanation>
+				Correct. Default values are applied when an INSERT omits that column.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A value that overrides primary keys</Answer>
+			<Explanation>
+				Incorrect. Primary keys are not overridden by default values.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A synonym for NULL</Answer>
+			<Explanation>
+				Incorrect. NULL means no value;
+default is a specific assigned value.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q15" type="MPCSingle">
+		<Text>What is the role of MySQL Workbench in the architecture shown in the slides?</Text>
+
+		<Hint>
+			Is it the server or the client?
+		</Hint>
+
+		<Lesson>
+			MySQL Workbench is a client application used to interact with the MySQL Server.
+			It provides a graphical interface for writing SQL queries, viewing schemas, and managing databases.
+			It does not store data itself;
+instead, it communicates with the DBMS running on the server.
+			In client-server architecture, Workbench represents the front-end tool used by developers or administrators.
+			Understanding the distinction between client tools and the DBMS server is essential for architecture comprehension.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>A client tool used to send SQL commands to the database server</Answer>
+			<Explanation>
+				Correct. Workbench is the client interface.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>The database server itself</Answer>
+			<Explanation>
+				Incorrect. The server is MySQL Server, not Workbench.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>An ER modeling notation</Answer>
+			<Explanation>
+				Incorrect. Workbench is software, not notation.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A data type definition</Answer>
+			<Explanation>
+				Incorrect. Data types are part of schema design.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q16" type="MPCSingle">
+		<Text>What does the SQL command SHOW DATABASES;
+do?</Text>
+
+		<Hint>
+			It displays something at the server level.
+		</Hint>
+
+		<Lesson>
+			SHOW DATABASES;
+is a SQL command used to display all databases available on the server.
+			It does not display tables, rows, or columns.
+			This command is typically used before selecting a database to work with.
+			It is considered a basic administrative command for navigation within the DBMS.
+			Understanding this command is foundational before executing data manipulation statements.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>Displays all databases on the server</Answer>
+			<Explanation>
+				Correct. It lists available schemas.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>Displays all tables in the current database</Answer>
+			<Explanation>
+				Incorrect. That is SHOW TABLES;.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Deletes all databases</Answer>
+			<Explanation>
+				Incorrect. That would require DROP DATABASE.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Displays all rows in a table</Answer>
+			<Explanation>
+				Incorrect. SELECT retrieves rows.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q17" type="MPCSingle">
+		<Text>What does the SQL command USE database_name;
+do?</Text>
+
+		<Hint>
+			It selects the active database context.
+		</Hint>
+
+		<Lesson>
+			The USE command selects a specific database (schema) to work within.
+			After executing USE database_name;, subsequent SQL commands operate within that selected database.
+			It does not create or delete a database;
+it only sets the context.
+			Failing to select the correct database may cause commands to run in the wrong schema.
+			Understanding database context is critical when working in environments with multiple databases.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Deletes the specified database</Answer>
+			<Explanation>
+				Incorrect. That would be DROP DATABASE.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Sets the active database context for subsequent commands</Answer>
+			<Explanation>
+				Correct. USE selects the working database.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Creates a new database</Answer>
+			<Explanation>
+				Incorrect. That is CREATE DATABASE.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Displays all tables in the database</Answer>
+			<Explanation>
+				Incorrect. SHOW TABLES displays tables.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L1-Q18" type="MPCSingle">
+		<Text>What does SHOW TABLES;
+do after selecting a database?</Text>
+
+		<Hint>
+			It lists objects within the selected schema.
+		</Hint>
+
+		<Lesson>
+			SHOW TABLES;
+displays all tables within the currently selected database.
+			It does not show rows or data contents.
+			This command is often used after USE to verify the available tables before querying them.
+			Understanding the difference between listing databases and listing tables is fundamental to navigation.
+			These commands are foundational for database administration tasks.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Displays all databases on the server</Answer>
+			<Explanation>
+				Incorrect. That is SHOW DATABASES;.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Displays all tables in the current database</Answer>
+			<Explanation>
+				Correct. It lists table names within the active schema.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Displays all columns in a table</Answer>
+			<Explanation>
+				Incorrect. DESCRIBE table_name;
+would show columns.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Deletes all tables</Answer>
+			<Explanation>
+				Incorrect. That would require DROP TABLE.
+			</Explanation>
+		</Option>
+	</Question>
+	<Question id="L2-Q1" type="MPCSingle">
+		<Text>What does it mean that SQL is standardized by ANSI but implemented with dialects?</Text>
+
+		<Hint>
+			Think about “standard core” versus vendor-specific differences.
+		</Hint>
+
+		<Lesson>
+			SQL is standardized by ANSI, meaning there is an official specification that defines core language behavior.
+			However, database vendors such as MySQL, PostgreSQL, Oracle, and SQL Server introduce their own extensions and syntax variations called dialects.
+			This means that while fundamental statements like SELECT, INSERT, UPDATE, and DELETE behave similarly across systems, certain functions, data types, and advanced features may differ.
+			For example, date formatting functions or auto-increment syntax can vary between vendors.
+			Understanding dialect differences is important for portability, especially when migrating applications between database systems.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>All SQL databases use identical syntax with no differences</Answer>
+			<Explanation>
+				Incorrect. Vendors implement variations and extensions beyond the ANSI standard.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>SQL has a standardized core, but vendors implement variations and extensions</Answer>
+			<Explanation>
+				Correct. ANSI defines the standard, but vendors introduce dialect differences.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Only MySQL follows ANSI standards</Answer>
+			<Explanation>
+				Incorrect. Many vendors follow the standard to varying degrees.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>SQL is not standardized at all</Answer>
+			<Explanation>
+				Incorrect. SQL is formally standardized by ANSI.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q2" type="Boolean">
+		<Text>Switching from one database vendor to another may require modifying application code.</Text>
+
+		<Hint>
+			Consider dialect differences and migration issues.
+		</Hint>
+
+		<Lesson>
+			Due to vendor-specific SQL dialects and implementation differences, migrating from one database system to another may require changes to application code.
+			Even if basic queries remain similar, differences in functions, stored procedures, indexing behavior, or date handling can cause incompatibilities.
+			The slides explicitly mention that most applications require modification when moving between databases.
+			This is an important practical consideration in enterprise systems and long-term maintainability.
+		</Lesson>
+
+		<Option key="Y" correct="true">
+			<Answer>Yes</Answer>
+			<Explanation>
+				Correct. Dialect differences often require code modifications during migration.
+			</Explanation>
+		</Option>
+
+		<Option key="N">
+			<Answer>No</Answer>
+			<Explanation>
+				Incorrect. The slides clearly state that most applications require modification.
+			</Explanation>
+		</Option>
+	</Question>
+	<Question id="L2-Q3" type="MPCSingle">
+		<Text>What is the correct general structure of a basic SELECT statement as shown in the slides?</Text>
+
+		<Hint>
+			Think of the five core clauses in order.
+		</Hint>
+
+		<Lesson>
+			The slides present a structured form of the SELECT statement consisting of five major clauses in a specific order:
+			SELECT (columns) FROM (table) WHERE (condition) ORDER BY (column list) LIMIT (row limit).
+			Not every clause is mandatory, but their order is fixed when used together.
+			The SELECT clause determines what data is retrieved, FROM determines the source table, WHERE filters rows, ORDER BY sorts results, and LIMIT restricts the number of returned rows.
+			Understanding clause order is critical because SQL is not flexible about clause placement.
+			Misplacing ORDER BY before WHERE, for example, results in syntax errors.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>SELECT ... FROM ... WHERE ... ORDER BY ... LIMIT ...</Answer>
+			<Explanation>
+				Correct. This matches the structured order shown in the lecture.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>SELECT ... WHERE ... FROM ... ORDER BY ...</Answer>
+			<Explanation>
+				Incorrect. WHERE cannot precede FROM.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>FROM ... SELECT ... WHERE ... LIMIT ...</Answer>
+			<Explanation>
+				Incorrect. SELECT must come first.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>SELECT ... LIMIT ... WHERE ... FROM ...</Answer>
+			<Explanation>
+				Incorrect. LIMIT appears last, not before WHERE.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q4" type="MPCSingle">
+		<Text>What does SELECT * mean?</Text>
+
+		<Hint>
+			The asterisk represents something about columns.
+		</Hint>
+
+		<Lesson>
+			SELECT * retrieves all columns from the specified table.
+			It does not mean “all rows” — rows are filtered by WHERE, not SELECT *.
+			While convenient, SELECT * is generally discouraged in production code because it retrieves unnecessary data and can break if table structures change.
+			Explicit column selection improves clarity and performance.
+			Understanding the difference between selecting all columns and filtering rows is fundamental to SQL.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Select all rows only</Answer>
+			<Explanation>
+				Incorrect. SELECT * selects all columns, not rows.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Select all columns from the table</Answer>
+			<Explanation>
+				Correct. The asterisk represents every column.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Select the primary key only</Answer>
+			<Explanation>
+				Incorrect. It selects all columns.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Select all tables</Answer>
+			<Explanation>
+				Incorrect. It selects columns from one table specified in FROM.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q5" type="MPCSingle">
+		<Text>What is the purpose of the WHERE clause?</Text>
+
+		<Hint>
+			Think filtering.
+		</Hint>
+
+		<Lesson>
+			The WHERE clause filters rows based on specified conditions.
+			It determines which records qualify to appear in the result set.
+			Without WHERE, all rows from the table are returned.
+			WHERE uses comparison operators such as =, &lt;, &gt;, &lt;=, &gt;=, &lt;&gt;, !=
+			Understanding WHERE is critical for precise data retrieval.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>To select specific columns</Answer>
+			<Explanation>
+				Incorrect. SELECT chooses columns;
+WHERE filters rows.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>To filter rows based on conditions</Answer>
+			<Explanation>
+				Correct. WHERE determines which rows are returned.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>To sort rows</Answer>
+			<Explanation>
+				Incorrect. ORDER BY sorts rows.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>To limit number of rows returned</Answer>
+			<Explanation>
+				Incorrect. LIMIT restricts row count.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q6" type="MPCMulti">
+		<Text>Which comparison operators are listed in the slides?</Text>
+
+		<Hint>
+			Look for equality and inequality variations.
+		</Hint>
+
+		<Lesson>
+			The slides list the following comparison operators: =, &lt;, &gt;, &lt;=, &gt;=, &lt;&gt;, !=
+			These operators compare column values against constants or other values.
+			The &lt;&gt;
+and != operators both represent “not equal,” although their availability may vary slightly by dialect.
+			Comparison operators are fundamental to WHERE clause logic.
+			Understanding them enables precise filtering of records.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>
+				=, &lt;, &gt;, &lt;=, &gt;=
+			</Answer>
+			<Explanation>
+				Correct. These are standard comparison operators.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>
+				&lt;&gt;, !=
+			</Answer>
+			<Explanation>
+				Correct. Both represent inequality.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>===</Answer>
+			<Explanation>
+				Incorrect. === is not a SQL operator.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>~=</Answer>
+			<Explanation>
+				Incorrect. ~= is not a standard SQL operator.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q7" type="MPCSingle">
+		<Text>What does ORDER BY do?</Text>
+
+		<Hint>
+			It affects arrangement, not filtering.
+		</Hint>
+
+		<Lesson>
+			ORDER BY sorts the result set based on one or more specified columns.
+			It does not filter rows — that is the job of WHERE.
+			Sorting can be ascending (default) or descending (using DESC).
+			Multiple columns can be listed to create hierarchical sorting.
+			Sorting improves readability and presentation of query results.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Filters rows based on conditions</Answer>
+			<Explanation>
+				Incorrect. That is WHERE.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Sorts the result set</Answer>
+			<Explanation>
+				Correct. ORDER BY arranges rows.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Limits number of rows</Answer>
+			<Explanation>
+				Incorrect. LIMIT restricts count.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Deletes rows</Answer>
+			<Explanation>
+				Incorrect. DELETE removes rows.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q8" type="MPCSingle">
+		<Text>What does LIMIT do in a SELECT statement?</Text>
+
+		<Hint>
+			Think row count restriction.
+		</Hint>
+
+		<Lesson>
+			LIMIT restricts the number of rows returned by a query.
+			It is often used for pagination or previewing data.
+			LIMIT does not filter based on values — it simply caps the result size.
+			When combined with ORDER BY, it can return the “top N” records.
+			LIMIT syntax may vary slightly by database dialect.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Filters rows by value</Answer>
+			<Explanation>
+				Incorrect. WHERE filters by value.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Restricts the number of rows returned</Answer>
+			<Explanation>
+				Correct. LIMIT caps result size.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Sorts rows alphabetically</Answer>
+			<Explanation>
+				Incorrect. ORDER BY sorts rows.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Deletes excess rows permanently</Answer>
+			<Explanation>
+				Incorrect. LIMIT does not modify data.
+			</Explanation>
+		</Option>
+	</Question>
+	<Question id="L2-Q9" type="MPCSingle">
+		<Text>What is the purpose of the LIKE operator?</Text>
+
+		<Hint>
+			It is used when exact matching is not flexible enough.
+		</Hint>
+
+		<Lesson>
+			The LIKE operator is used for pattern matching in textual data.
+			Unlike the equals (=) operator, LIKE allows the use of wildcard characters to match partial strings.
+			It is commonly used when searching for names, cities, or codes that follow a pattern.
+			LIKE works together with wildcard symbols such as % (any number of characters) and _ (exactly one character).
+			Understanding LIKE is essential for flexible text filtering.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>To compare numeric ranges</Answer>
+			<Explanation>
+				Incorrect. Numeric ranges are handled with operators like BETWEEN.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>To match text patterns using wildcards</Answer>
+			<Explanation>
+				Correct. LIKE enables pattern-based filtering.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>To sort rows alphabetically</Answer>
+			<Explanation>
+				Incorrect. ORDER BY sorts rows.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>To delete rows conditionally</Answer>
+			<Explanation>
+				Incorrect. DELETE removes rows.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q10" type="MPCSingle">
+		<Text>What does the % wildcard represent in a LIKE expression?</Text>
+
+		<Hint>
+			Think “any length”.
+		</Hint>
+
+		<Lesson>
+			The percent (%) wildcard represents zero or more characters in a pattern match.
+			It allows flexible matching for prefixes, suffixes, or substrings.
+			For example, 'SAN%' matches SAN, SANDY, SANJOSE, and any other string starting with SAN.
+			It does not represent exactly one character — that is the underscore wildcard.
+			Misunderstanding wildcard behavior leads to incorrect filtering logic.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Exactly one character</Answer>
+			<Explanation>
+				Incorrect. That is the underscore wildcard.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Zero or more characters</Answer>
+			<Explanation>
+				Correct. % represents any number of characters.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A numeric digit only</Answer>
+			<Explanation>
+				Incorrect. % applies to text pattern matching.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Only uppercase letters</Answer>
+			<Explanation>
+				Incorrect. % matches any characters.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q11" type="MPCSingle">
+		<Text>What does the _ wildcard represent in a LIKE expression?</Text>
+
+		<Hint>
+			It is more restrictive than %.
+		</Hint>
+
+		<Lesson>
+			The underscore (_) wildcard represents exactly one character in pattern matching.
+			It is useful when the length of the string is known but specific characters vary.
+			For example, 'R_cky' matches Ricky and Rocky but not Rcky or Rickyy.
+			Unlike %, it does not match multiple characters.
+			Precise wildcard selection improves query accuracy.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Zero or more characters</Answer>
+			<Explanation>
+				Incorrect. That describes %.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Exactly one character</Answer>
+			<Explanation>
+				Correct. _ represents one character.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A whitespace character only</Answer>
+			<Explanation>
+				Incorrect. It matches any single character.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A number only</Answer>
+			<Explanation>
+				Incorrect. It matches any single character.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q12" type="MPCSingle">
+		<Text>What does the BETWEEN operator do?</Text>
+
+		<Hint>
+			Think inclusive range.
+		</Hint>
+
+		<Lesson>
+			BETWEEN is used to filter values within a specified range.
+			It is typically inclusive, meaning it includes both boundary values.
+			BETWEEN works with numbers, dates, and sometimes strings depending on context.
+			For example, invoice_date BETWEEN '2022-01-01' AND '2022-12-31' returns invoices within that year.
+			BETWEEN simplifies range conditions compared to writing &gt;= and &lt;= explicitly.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>Filters values within an inclusive range</Answer>
+			<Explanation>
+				Correct. BETWEEN includes both boundary values.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>Filters values outside a range</Answer>
+			<Explanation>
+				Incorrect. NOT BETWEEN would do that.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Sorts rows alphabetically</Answer>
+			<Explanation>
+				Incorrect. ORDER BY sorts rows.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Calculates numeric differences</Answer>
+			<Explanation>
+				Incorrect. BETWEEN does not calculate.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q13" type="MPCSingle">
+		<Text>What is the purpose of an alias in SQL?</Text>
+
+		<Hint>
+			Think readability and temporary renaming.
+		</Hint>
+
+		<Lesson>
+			An alias provides a temporary alternative name for a column or expression in a query result.
+			It improves readability and presentation, especially when using calculated columns.
+			Aliases do not permanently rename columns in the table.
+			They are typically defined using the AS keyword.
+			Clear aliases make query output easier to interpret.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>To permanently rename a column in the database</Answer>
+			<Explanation>
+				Incorrect. ALTER TABLE is required for permanent changes.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>To temporarily rename a column or expression in query results</Answer>
+			<Explanation>
+				Correct. Aliases improve output readability.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>To create an index</Answer>
+			<Explanation>
+				Incorrect. Indexes are created with CREATE INDEX.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>To define a foreign key</Answer>
+			<Explanation>
+				Incorrect. Foreign keys define relationships.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q14" type="MPCSingle">
+		<Text>Which function is used to round numeric values?</Text>
+
+		<Hint>
+			Think precision control.
+		</Hint>
+
+		<Lesson>
+			The ROUND function is used to round numeric values to a specified number of decimal places.
+			It is often used in financial calculations.
+			Rounding can reduce floating-point precision artifacts.
+			Using ROUND improves presentation and numerical clarity in reports.
+			Function usage may vary slightly by SQL dialect.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>ROUND()</Answer>
+			<Explanation>
+				Correct. ROUND adjusts numeric precision.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>CONCAT()</Answer>
+			<Explanation>
+				Incorrect. CONCAT joins strings.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>DATE_FORMAT()</Answer>
+			<Explanation>
+				Incorrect. DATE_FORMAT formats dates.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>LIMIT()</Answer>
+			<Explanation>
+				Incorrect. LIMIT restricts row count.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q15" type="MPCSingle">
+		<Text>What happens if a DELETE statement is executed without a WHERE clause?</Text>
+
+		<Hint>
+			Think catastrophic scenario.
+		</Hint>
+
+		<Lesson>
+			If DELETE is executed without a WHERE clause, all rows in the table are removed.
+			The table structure remains intact, but all data is deleted.
+			This is a common and serious mistake made by beginners.
+			Always verify conditions before running DELETE.
+			Database backups and transactions can mitigate accidental deletions.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>All rows in the table are deleted</Answer>
+			<Explanation>
+				Correct. Without WHERE, no filtering occurs.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>The table itself is deleted</Answer>
+			<Explanation>
+				Incorrect. DROP TABLE deletes the structure.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Only one row is deleted</Answer>
+			<Explanation>
+				Incorrect. DELETE without WHERE affects all rows.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>An automatic rollback occurs</Answer>
+			<Explanation>
+				Incorrect. Rollback only occurs within transactions.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+
+	<Question id="L2-Q9" type="MPCSingle">
+		<Text>What is the purpose of the LIKE operator?</Text>
+
+		<Hint>
+			It is used when exact matching is not flexible enough.
+		</Hint>
+
+		<Lesson>
+			The LIKE operator is used for pattern matching in textual data.
+			Unlike the equals (=) operator, LIKE allows the use of wildcard characters to match partial strings.
+			It is commonly used when searching for names, cities, or codes that follow a pattern.
+			LIKE works together with wildcard symbols such as % (any number of characters) and _ (exactly one character).
+			Understanding LIKE is essential for flexible text filtering.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>To compare numeric ranges</Answer>
+			<Explanation>
+				Incorrect. Numeric ranges are handled with operators like BETWEEN.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>To match text patterns using wildcards</Answer>
+			<Explanation>
+				Correct. LIKE enables pattern-based filtering.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>To sort rows alphabetically</Answer>
+			<Explanation>
+				Incorrect. ORDER BY sorts rows.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>To delete rows conditionally</Answer>
+			<Explanation>
+				Incorrect. DELETE removes rows.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q10" type="MPCSingle">
+		<Text>What does the % wildcard represent in a LIKE expression?</Text>
+
+		<Hint>
+			Think “any length”.
+		</Hint>
+
+		<Lesson>
+			The percent (%) wildcard represents zero or more characters in a pattern match.
+			It allows flexible matching for prefixes, suffixes, or substrings.
+			For example, 'SAN%' matches SAN, SANDY, SANJOSE, and any other string starting with SAN.
+			It does not represent exactly one character — that is the underscore wildcard.
+			Misunderstanding wildcard behavior leads to incorrect filtering logic.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Exactly one character</Answer>
+			<Explanation>
+				Incorrect. That is the underscore wildcard.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Zero or more characters</Answer>
+			<Explanation>
+				Correct. % represents any number of characters.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A numeric digit only</Answer>
+			<Explanation>
+				Incorrect. % applies to text pattern matching.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Only uppercase letters</Answer>
+			<Explanation>
+				Incorrect. % matches any characters.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q11" type="MPCSingle">
+		<Text>What does the _ wildcard represent in a LIKE expression?</Text>
+
+		<Hint>
+			It is more restrictive than %.
+		</Hint>
+
+		<Lesson>
+			The underscore (_) wildcard represents exactly one character in pattern matching.
+			It is useful when the length of the string is known but specific characters vary.
+			For example, 'R_cky' matches Ricky and Rocky but not Rcky or Rickyy.
+			Unlike %, it does not match multiple characters.
+			Precise wildcard selection improves query accuracy.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Zero or more characters</Answer>
+			<Explanation>
+				Incorrect. That describes %.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Exactly one character</Answer>
+			<Explanation>
+				Correct. _ represents one character.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A whitespace character only</Answer>
+			<Explanation>
+				Incorrect. It matches any single character.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A number only</Answer>
+			<Explanation>
+				Incorrect. It matches any single character.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q12" type="MPCSingle">
+		<Text>What does the BETWEEN operator do?</Text>
+
+		<Hint>
+			Think inclusive range.
+		</Hint>
+
+		<Lesson>
+			BETWEEN is used to filter values within a specified range.
+			It is typically inclusive, meaning it includes both boundary values.
+			BETWEEN works with numbers, dates, and sometimes strings depending on context.
+			For example, invoice_date BETWEEN '2022-01-01' AND '2022-12-31' returns invoices within that year.
+			BETWEEN simplifies range conditions compared to writing &gt;= and &lt;= explicitly.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>Filters values within an inclusive range</Answer>
+			<Explanation>
+				Correct. BETWEEN includes both boundary values.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>Filters values outside a range</Answer>
+			<Explanation>
+				Incorrect. NOT BETWEEN would do that.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Sorts rows alphabetically</Answer>
+			<Explanation>
+				Incorrect. ORDER BY sorts rows.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Calculates numeric differences</Answer>
+			<Explanation>
+				Incorrect. BETWEEN does not calculate.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q13" type="MPCSingle">
+		<Text>What is the purpose of an alias in SQL?</Text>
+
+		<Hint>
+			Think readability and temporary renaming.
+		</Hint>
+
+		<Lesson>
+			An alias provides a temporary alternative name for a column or expression in a query result.
+			It improves readability and presentation, especially when using calculated columns.
+			Aliases do not permanently rename columns in the table.
+			They are typically defined using the AS keyword.
+			Clear aliases make query output easier to interpret.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>To permanently rename a column in the database</Answer>
+			<Explanation>
+				Incorrect. ALTER TABLE is required for permanent changes.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>To temporarily rename a column or expression in query results</Answer>
+			<Explanation>
+				Correct. Aliases improve output readability.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>To create an index</Answer>
+			<Explanation>
+				Incorrect. Indexes are created with CREATE INDEX.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>To define a foreign key</Answer>
+			<Explanation>
+				Incorrect. Foreign keys define relationships.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q14" type="MPCSingle">
+		<Text>Which function is used to round numeric values?</Text>
+
+		<Hint>
+			Think precision control.
+		</Hint>
+
+		<Lesson>
+			The ROUND function is used to round numeric values to a specified number of decimal places.
+			It is often used in financial calculations.
+			Rounding can reduce floating-point precision artifacts.
+			Using ROUND improves presentation and numerical clarity in reports.
+			Function usage may vary slightly by SQL dialect.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>ROUND()</Answer>
+			<Explanation>
+				Correct. ROUND adjusts numeric precision.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>CONCAT()</Answer>
+			<Explanation>
+				Incorrect. CONCAT joins strings.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>DATE_FORMAT()</Answer>
+			<Explanation>
+				Incorrect. DATE_FORMAT formats dates.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>LIMIT()</Answer>
+			<Explanation>
+				Incorrect. LIMIT restricts row count.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q15" type="MPCSingle">
+		<Text>What happens if a DELETE statement is executed without a WHERE clause?</Text>
+
+		<Hint>
+			Think catastrophic scenario.
+		</Hint>
+
+		<Lesson>
+			If DELETE is executed without a WHERE clause, all rows in the table are removed.
+			The table structure remains intact, but all data is deleted.
+			This is a common and serious mistake made by beginners.
+			Always verify conditions before running DELETE.
+			Database backups and transactions can mitigate accidental deletions.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>All rows in the table are deleted</Answer>
+			<Explanation>
+				Correct. Without WHERE, no filtering occurs.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>The table itself is deleted</Answer>
+			<Explanation>
+				Incorrect. DROP TABLE deletes the structure.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Only one row is deleted</Answer>
+			<Explanation>
+				Incorrect. DELETE without WHERE affects all rows.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>An automatic rollback occurs</Answer>
+			<Explanation>
+				Incorrect. Rollback only occurs within transactions.
+			</Explanation>
+		</Option>
+	</Question>
+	<Question id="L2-Q16" type="MPCSingle">
+		<Text>What is a calculated column in SQL?</Text>
+
+		<Hint>
+			It does not physically exist in the table.
+		</Hint>
+
+		<Lesson>
+			A calculated column is an expression computed at query time using existing column values.
+			It does not physically exist in the table schema.
+			For example, invoice_total - payment_total - credit_total AS balance_due creates a derived value.
+			Calculated columns are useful for reporting and analysis.
+			They can also use functions such as ROUND or CONCAT to transform output.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>A permanent column added to the table</Answer>
+			<Explanation>
+				Incorrect. A calculated column exists only in the query result.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>A value computed from other columns during query execution</Answer>
+			<Explanation>
+				Correct. It is derived at runtime.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A column defined as a primary key</Answer>
+			<Explanation>
+				Incorrect. Primary keys are structural elements.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A column automatically indexed</Answer>
+			<Explanation>
+				Incorrect. Indexing is unrelated.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q17" type="MPCSingle">
+		<Text>What is the purpose of the CONCAT function?</Text>
+
+		<Hint>
+			Think string combination.
+		</Hint>
+
+		<Lesson>
+			CONCAT joins multiple strings together into one single string result.
+			It is commonly used for formatting output, such as combining first and last names.
+			CONCAT does not modify stored data — it only affects query output.
+			Understanding string functions is essential for readable reports.
+			Different SQL dialects may offer similar but slightly different string functions.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>To round numbers</Answer>
+			<Explanation>
+				Incorrect. ROUND is used for numeric rounding.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>To join strings together</Answer>
+			<Explanation>
+				Correct. CONCAT merges text values.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>To filter rows</Answer>
+			<Explanation>
+				Incorrect. WHERE filters rows.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>To limit results</Answer>
+			<Explanation>
+				Incorrect. LIMIT restricts row count.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q18" type="MPCSingle">
+		<Text>What is the purpose of DATE_FORMAT?</Text>
+
+		<Hint>
+			It changes presentation, not the stored value.
+		</Hint>
+
+		<Lesson>
+			DATE_FORMAT converts date values into a specific display format.
+			It does not change the underlying stored date value.
+			Formatting is important for reports and user readability.
+			Different SQL dialects may implement date formatting functions differently.
+			Understanding formatting versus data storage prevents confusion.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>To change a DATE column permanently</Answer>
+			<Explanation>
+				Incorrect. It affects only output formatting.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>To display dates in a specified format</Answer>
+			<Explanation>
+				Correct. It controls presentation.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>To calculate date differences</Answer>
+			<Explanation>
+				Incorrect. That requires other functions.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>To filter rows</Answer>
+			<Explanation>
+				Incorrect. WHERE filters rows.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q19" type="MPCSingle">
+		<Text>Why are parentheses important in SQL expressions?</Text>
+
+		<Hint>
+			Think operator precedence.
+		</Hint>
+
+		<Lesson>
+			Parentheses control the order in which expressions are evaluated.
+			SQL follows mathematical operator precedence rules (multiplication before addition).
+			Without parentheses, SQL evaluates operations based on default precedence.
+			Parentheses override this order to produce intended results.
+			Misuse of precedence can lead to incorrect calculations or filtering logic.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>They are optional decoration</Answer>
+			<Explanation>
+				Incorrect. They affect evaluation order.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>They control evaluation order of expressions</Answer>
+			<Explanation>
+				Correct. Parentheses override default precedence.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>They define primary keys</Answer>
+			<Explanation>
+				Incorrect. Primary keys are schema elements.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>They limit row count</Answer>
+			<Explanation>
+				Incorrect. LIMIT controls row count.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q20" type="MPCMulti">
+		<Text>Which statements are classified as DDL (Data Definition Language)?</Text>
+
+		<Hint>
+			Think structure, not data manipulation.
+		</Hint>
+
+		<Lesson>
+			DDL statements define or modify database structure.
+			These include CREATE, ALTER, DROP, and CREATE INDEX.
+			They change schemas, tables, or structural components.
+			DDL does not manipulate row data directly.
+			Understanding DDL versus DML is essential for exam clarity.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>CREATE</Answer>
+			<Explanation>
+				Correct. CREATE defines new structures.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>ALTER</Answer>
+			<Explanation>
+				Correct. ALTER modifies structures.
+			</Explanation>
+		</Option>
+
+		<Option key="C" correct="true">
+			<Answer>DROP</Answer>
+			<Explanation>
+				Correct. DROP removes structures.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>INSERT</Answer>
+			<Explanation>
+				Incorrect. INSERT is DML.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q21" type="MPCMulti">
+		<Text>Which statements are classified as DML (Data Manipulation Language)?</Text>
+
+		<Hint>
+			Think data rows.
+		</Hint>
+
+		<Lesson>
+			DML statements manipulate the data stored within tables.
+			They include SELECT, INSERT, UPDATE, and DELETE.
+			These commands operate on rows rather than structure.
+			DML does not alter schema definitions.
+			Understanding the distinction prevents conceptual confusion in exams.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>SELECT</Answer>
+			<Explanation>
+				Correct. SELECT retrieves data.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>INSERT</Answer>
+			<Explanation>
+				Correct. INSERT adds data.
+			</Explanation>
+		</Option>
+
+		<Option key="C" correct="true">
+			<Answer>UPDATE</Answer>
+			<Explanation>
+				Correct. UPDATE modifies data.
+			</Explanation>
+		</Option>
+
+		<Option key="D" correct="true">
+			<Answer>DELETE</Answer>
+			<Explanation>
+				Correct. DELETE removes data rows.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q22" type="MPCSingle">
+		<Text>What does the UPDATE statement do?</Text>
+
+		<Hint>
+			It changes existing data.
+		</Hint>
+
+		<Lesson>
+			The UPDATE statement modifies existing records in a table.
+			It requires a SET clause to define new values.
+			Without a WHERE clause, UPDATE affects all rows in the table.
+			This makes it potentially dangerous if not used carefully.
+			Proper use of WHERE ensures only intended rows are changed.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Adds new rows</Answer>
+			<Explanation>
+				Incorrect. INSERT adds new rows.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Modifies existing rows</Answer>
+			<Explanation>
+				Correct. UPDATE changes current data.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Deletes rows</Answer>
+			<Explanation>
+				Incorrect. DELETE removes rows.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Creates new tables</Answer>
+			<Explanation>
+				Incorrect. CREATE TABLE defines structure.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L2-Q23" type="MPCSingle">
+		<Text>What does the INSERT statement do?</Text>
+
+		<Hint>
+			Think adding new records.
+		</Hint>
+
+		<Lesson>
+			The INSERT statement adds new rows into a table.
+			It can specify column names and corresponding values.
+			If certain columns are omitted, default values may apply.
+			Auto-increment columns generate values automatically when not supplied.
+			INSERT is fundamental for populating database tables.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>Adds new rows to a table</Answer>
+			<Explanation>
+				Correct. INSERT introduces new data.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>Deletes rows</Answer>
+			<Explanation>
+				Incorrect. DELETE removes rows.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Modifies table structure</Answer>
+			<Explanation>
+				Incorrect. ALTER modifies structure.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Sorts rows</Answer>
+			<Explanation>
+				Incorrect. ORDER BY sorts rows.
+			</Explanation>
+		</Option>
+	</Question>
+	<Question id="L3-Q1" type="MPCSingle">
+		<Text>What is an entity in database design?</Text>
+
+		<Hint>
+			Think “real-world object we want to store data about.”
+		</Hint>
+
+		<Lesson>
+			An entity represents a real-world object or concept about which the database stores information.
+			Examples include Customer, Order, Product, or Student.
+			Entities are typically implemented as tables in a relational database.
+			Each entity has attributes that describe its properties.
+			Understanding entities is foundational because every database begins by identifying what real-world objects need to be modeled.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>A SQL function</Answer>
+			<Explanation>
+				Incorrect. Functions operate on data but are not structural design elements.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>A real-world object or concept represented in the database</Answer>
+			<Explanation>
+				Correct. Entities model real-world objects or ideas.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A foreign key constraint</Answer>
+			<Explanation>
+				Incorrect. A foreign key enforces relationships.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A query result</Answer>
+			<Explanation>
+				Incorrect. A query result is temporary output.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q2" type="MPCSingle">
+		<Text>What is an attribute?</Text>
+
+		<Hint>
+			Attributes describe entities.
+		</Hint>
+
+		<Lesson>
+			An attribute is a property or characteristic of an entity.
+			For example, a Customer entity may have attributes such as CustomerID, Name, and Email.
+			In relational databases, attributes become columns in a table.
+			Attributes define the data stored for each instance of an entity.
+			Correctly identifying attributes ensures accurate modeling of real-world information.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>A row in a table</Answer>
+			<Explanation>
+				Incorrect. A row represents a specific instance.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>A property or characteristic of an entity</Answer>
+			<Explanation>
+				Correct. Attributes describe entities.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A relationship between tables</Answer>
+			<Explanation>
+				Incorrect. That describes a relationship.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A SQL clause</Answer>
+			<Explanation>
+				Incorrect. Clauses are parts of statements.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q3" type="MPCSingle">
+		<Text>What is a relationship in ER modeling?</Text>
+
+		<Hint>
+			Think connection between entities.
+		</Hint>
+
+		<Lesson>
+			A relationship describes how two or more entities are connected.
+			For example, a Customer places an Order, or a Student enrolls in a Course.
+			Relationships define how data in different tables is logically linked.
+			In relational databases, relationships are implemented using foreign keys.
+			Proper relationship modeling prevents redundancy and ensures integrity.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>A column constraint</Answer>
+			<Explanation>
+				Incorrect. A constraint enforces rules.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>An association between entities</Answer>
+			<Explanation>
+				Correct. Relationships link entities.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A SELECT statement</Answer>
+			<Explanation>
+				Incorrect. SELECT retrieves data.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>An index</Answer>
+			<Explanation>
+				Incorrect. Indexes improve search performance.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q4" type="MPCMulti">
+		<Text>Which cardinality types are recognized in relational design?</Text>
+
+		<Hint>
+			Think number-to-number relationships.
+		</Hint>
+
+		<Lesson>
+			Cardinality defines how many instances of one entity relate to another.
+			The three primary types are one-to-one (1:1), one-to-many (1:M), and many-to-many (M:M).
+			Cardinality determines how foreign keys are implemented.
+			Many-to-many relationships require special handling through linking tables.
+			Understanding cardinality is essential for proper schema design.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>One-to-One (1:1)</Answer>
+			<Explanation>
+				Correct. One instance relates to one instance.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>One-to-Many (1:M)</Answer>
+			<Explanation>
+				Correct. One parent relates to multiple children.
+			</Explanation>
+		</Option>
+
+		<Option key="C" correct="true">
+			<Answer>Many-to-Many (M:M)</Answer>
+			<Explanation>
+				Correct. Multiple instances relate on both sides.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Zero-to-Infinite</Answer>
+			<Explanation>
+				Incorrect. That is not a formal cardinality type.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q5" type="MPCSingle">
+		<Text>What distinguishes optional from mandatory relationships?</Text>
+
+		<Hint>
+			Minimum cardinality matters.
+		</Hint>
+
+		<Lesson>
+			Optional relationships allow the foreign key to be NULL, meaning participation is not required.
+			Mandatory relationships require a valid foreign key value, meaning participation is required.
+			Optionality is determined by the minimum cardinality (0 or 1).
+			In relational implementation, this is enforced through NULL or NOT NULL constraints.
+			Correct modeling ensures data integrity and reflects business rules accurately.
+		</Lesson>
+
+		<Option key="A">
+			<Answer>Optional relationships allow duplicate keys</Answer>
+			<Explanation>
+				Incorrect. Duplication relates to uniqueness, not optionality.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Optional allows NULL;
+mandatory requires a value</Answer>
+			<Explanation>
+				Correct. Optional means minimum 0;
+mandatory means minimum 1.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Mandatory relationships require composite keys</Answer>
+			<Explanation>
+				Incorrect. Composite keys are unrelated.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Optional relationships delete child records automatically</Answer>
+			<Explanation>
+				Incorrect. That refers to cascading rules.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q6" type="MPCSingle">
+		<Text>What is an identifying relationship?</Text>
+
+		<Hint>
+			Think dependency of primary key.
+		</Hint>
+
+		<Lesson>
+			An identifying relationship occurs when a child entity’s primary key includes the parent’s primary key.
+			This means the child cannot be uniquely identified without the parent.
+			Identifying relationships are common in weak entities.
+			Non-identifying relationships do not include the parent key as part of the child’s primary key.
+			Understanding identifying relationships helps in composite key modeling.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>A relationship where the child’s primary key includes the parent’s primary key</Answer>
+			<Explanation>
+				Correct. The child’s identity depends on the parent.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>A relationship without foreign keys</Answer>
+			<Explanation>
+				Incorrect. Relationships are implemented using foreign keys.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A many-to-many relationship only</Answer>
+			<Explanation>
+				Incorrect. Identifying is independent of cardinality.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A relationship without constraints</Answer>
+			<Explanation>
+				Incorrect. Identifying relationships are tightly constrained.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q7" type="MPCMulti">
+		<Text>Which are valid relationship degrees?</Text>
+
+		<Hint>
+			Think number of participating entities.
+		</Hint>
+
+		<Lesson>
+			Relationship degree refers to how many entities participate.
+			Unary involves one entity relating to itself.
+			Binary involves two entities.
+			Ternary involves three entities simultaneously.
+			Binary relationships are most common in relational databases.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>Unary</Answer>
+			<Explanation>
+				Correct. An entity relates to itself.
+			</Explanation>
+		</Option>
+
+		<Option key="B" correct="true">
+			<Answer>Binary</Answer>
+			<Explanation>
+				Correct. Two entities participate.
+			</Explanation>
+		</Option>
+
+		<Option key="C" correct="true">
+			<Answer>Ternary</Answer>
+			<Explanation>
+				Correct. Three entities participate.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Quaternary-only</Answer>
+			<Explanation>
+				Incorrect. Not a standard term in slides.
+			</Explanation>
+		</Option>
+	</Question>
+	<Question id="L3-Q8" type="MPCSingle">
+		<Text>What is a functional dependency?</Text>
+
+		<Hint>
+			If you know A, you can determine B.
+		</Hint>
+
+		<Lesson>
+			A functional dependency exists when the value of one attribute determines the value of another attribute.
+			It is written as A → B, meaning if you know A, you can uniquely determine B.
+			In relational design, primary keys functionally determine all non-key attributes.
+			Functional dependencies are the foundation of normalization theory.
+			Identifying dependencies helps eliminate redundancy and anomalies.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>A relationship where one attribute determines another</Answer>
+			<Explanation>
+				Correct. Functional dependency means one attribute determines another.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>A foreign key constraint</Answer>
+			<Explanation>
+				Incorrect. Foreign keys enforce relationships between tables.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>An index on a column</Answer>
+			<Explanation>
+				Incorrect. Indexes improve performance, not logical dependency.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A calculated column</Answer>
+			<Explanation>
+				Incorrect. Calculated columns are computed expressions.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q9" type="MPCSingle">
+		<Text>What is a partial dependency?</Text>
+
+		<Hint>
+			Think composite primary key.
+		</Hint>
+
+		<Lesson>
+			A partial dependency occurs when a non-key attribute depends on only part of a composite primary key.
+			This violates Second Normal Form (2NF).
+			Partial dependencies cause redundancy because the dependent attribute does not rely on the entire key.
+			They typically occur in tables with composite primary keys.
+			Eliminating partial dependencies requires separating attributes into new tables.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>A non-key attribute depends on part of a composite primary key</Answer>
+			<Explanation>
+				Correct. That is the definition of partial dependency.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>A primary key depends on a foreign key</Answer>
+			<Explanation>
+				Incorrect. That is not a normalization concept.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>An attribute depends on itself</Answer>
+			<Explanation>
+				Incorrect. That is trivial dependency.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A dependency involving three tables</Answer>
+			<Explanation>
+				Incorrect. Dependency is about attribute determination.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q10" type="MPCSingle">
+		<Text>What is a transitive dependency?</Text>
+
+		<Hint>
+			Think A determines B, and B determines C.
+		</Hint>
+
+		<Lesson>
+			A transitive dependency occurs when a non-key attribute depends on another non-key attribute.
+			If A → B and B → C, then A → C indirectly.
+			This violates Third Normal Form (3NF).
+			Transitive dependencies introduce redundancy and update anomalies.
+			They are eliminated by moving the dependent attributes into separate tables.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>A non-key attribute depends on another non-key attribute</Answer>
+			<Explanation>
+				Correct. That is the definition of transitive dependency.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>A foreign key references itself</Answer>
+			<Explanation>
+				Incorrect. That describes a unary relationship.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>A composite key dependency</Answer>
+			<Explanation>
+				Incorrect. That relates to partial dependency.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>A circular reference between tables</Answer>
+			<Explanation>
+				Incorrect. That is not the definition here.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q11" type="MPCSingle">
+		<Text>What is required for First Normal Form (1NF)?</Text>
+
+		<Hint>
+			Think atomic values.
+		</Hint>
+
+		<Lesson>
+			First Normal Form requires that every table cell contain a single, atomic value.
+			There must be no repeating groups or comma-separated lists.
+			Each column must contain values of a single data type.
+			A primary key must exist to uniquely identify rows.
+			1NF eliminates repeating columns and multi-valued attributes.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>Atomic values and no repeating groups</Answer>
+			<Explanation>
+				Correct. 1NF requires atomicity.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>No foreign keys allowed</Answer>
+			<Explanation>
+				Incorrect. 1NF does not restrict foreign keys.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>No composite keys allowed</Answer>
+			<Explanation>
+				Incorrect. Composite keys are allowed in 1NF.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>No NULL values allowed</Answer>
+			<Explanation>
+				Incorrect. NULL is not prohibited by 1NF.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q12" type="MPCSingle">
+		<Text>What is required for Second Normal Form (2NF)?</Text>
+
+		<Hint>
+			Entire primary key dependency.
+		</Hint>
+
+		<Lesson>
+			Second Normal Form requires that the table first be in 1NF.
+			Additionally, every non-key attribute must depend on the entire primary key.
+			This means partial dependencies must be eliminated.
+			2NF only applies to tables with composite primary keys.
+			Removing partial dependencies reduces redundancy.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>Every non-key attribute depends on the entire primary key</Answer>
+			<Explanation>
+				Correct. That defines 2NF.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>No foreign keys exist</Answer>
+			<Explanation>
+				Incorrect. Foreign keys are unrelated.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Only one column per table</Answer>
+			<Explanation>
+				Incorrect. Not part of normalization.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>No indexes allowed</Answer>
+			<Explanation>
+				Incorrect. Indexing is unrelated to 2NF.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q13" type="MPCSingle">
+		<Text>What is required for Third Normal Form (3NF)?</Text>
+
+		<Hint>
+			Nothing but the key.
+		</Hint>
+
+		<Lesson>
+			Third Normal Form requires that the table first be in 2NF.
+			Additionally, no non-key attribute may depend on another non-key attribute.
+			This eliminates transitive dependencies.
+			3NF reduces redundancy and prevents update anomalies.
+			The rule is often summarized as: “Every non-key attribute depends on the key, the whole key, and nothing but the key.”
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>No transitive dependencies</Answer>
+			<Explanation>
+				Correct. 3NF eliminates transitive dependency.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>No foreign keys allowed</Answer>
+			<Explanation>
+				Incorrect. Foreign keys are normal.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>No composite keys allowed</Answer>
+			<Explanation>
+				Incorrect. Composite keys are allowed.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>No calculated columns allowed</Answer>
+			<Explanation>
+				Incorrect. Calculated columns are query-level.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q14" type="MPCSingle">
+		<Text>What distinguishes BCNF from 3NF?</Text>
+
+		<Hint>
+			BCNF is stricter.
+		</Hint>
+
+		<Lesson>
+			Boyce-Codd Normal Form (BCNF) is a stronger version of 3NF.
+			It requires that every determinant be a candidate key.
+			While 3NF allows certain edge cases involving candidate keys, BCNF eliminates them.
+			BCNF further reduces redundancy and anomalies.
+			Not all 3NF tables are in BCNF.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>BCNF is stricter than 3NF</Answer>
+			<Explanation>
+				Correct. BCNF imposes stronger dependency rules.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>BCNF ignores functional dependencies</Answer>
+			<Explanation>
+				Incorrect. It strengthens them.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>BCNF allows more redundancy</Answer>
+			<Explanation>
+				Incorrect. It reduces redundancy further.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>BCNF removes foreign keys</Answer>
+			<Explanation>
+				Incorrect. Foreign keys remain.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q15" type="MPCSingle">
+		<Text>What is the purpose of an index?</Text>
+
+		<Hint>
+			Think performance, not structure.
+		</Hint>
+
+		<Lesson>
+			An index improves query performance by allowing faster lookup of rows.
+			It works similarly to an index in a book.
+			Indexes speed up SELECT queries, especially for large tables.
+			However, indexes slow down INSERT, UPDATE, and DELETE because they must be maintained.
+			Indexes are performance tools, not logical design tools.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>To improve search and retrieval speed</Answer>
+			<Explanation>
+				Correct. Indexes improve performance.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>To enforce normalization</Answer>
+			<Explanation>
+				Incorrect. Normalization is logical design.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>To define relationships</Answer>
+			<Explanation>
+				Incorrect. Foreign keys define relationships.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>To prevent NULL values</Answer>
+			<Explanation>
+				Incorrect. NOT NULL enforces that.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q16" type="MPCSingle">
+		<Text>When should you avoid creating an index?</Text>
+
+		<Hint>
+			Think frequent updates.
+		</Hint>
+
+		<Lesson>
+			Indexes should be avoided on columns that are frequently updated.
+			Each modification requires index maintenance, which reduces performance.
+			Indexes are also unnecessary on small tables where full scans are cheap.
+			Low-selectivity columns (such as gender or boolean fields) may not benefit from indexing.
+			Indexing must balance read performance with write cost.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>On frequently updated or low-selectivity columns</Answer>
+			<Explanation>
+				Correct. Index maintenance slows write operations.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>On primary keys</Answer>
+			<Explanation>
+				Incorrect. Primary keys are automatically indexed.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>On foreign keys</Answer>
+			<Explanation>
+				Incorrect. Foreign keys often benefit from indexing.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>On large searchable tables</Answer>
+			<Explanation>
+				Incorrect. Those benefit most from indexing.
+			</Explanation>
+		</Option>
+	</Question>
+
+
+
+	<Question id="L3-Q17" type="MPCSingle">
+		<Text>What is de-normalization?</Text>
+
+		<Hint>
+			It is intentional.
+		</Hint>
+
+		<Lesson>
+			De-normalization is the deliberate introduction of redundancy to improve read performance.
+			It trades increased storage and potential anomalies for faster query retrieval.
+			De-normalization may be appropriate in reporting systems or data warehouses.
+			However, it increases the risk of update inconsistencies.
+			It should be used carefully and strategically.
+		</Lesson>
+
+		<Option key="A" correct="true">
+			<Answer>Deliberately adding redundancy to improve performance</Answer>
+			<Explanation>
+				Correct. De-normalization improves read speed at cost of redundancy.
+			</Explanation>
+		</Option>
+
+		<Option key="B">
+			<Answer>Eliminating all foreign keys</Answer>
+			<Explanation>
+				Incorrect. That breaks relationships.
+			</Explanation>
+		</Option>
+
+		<Option key="C">
+			<Answer>Removing indexes</Answer>
+			<Explanation>
+				Incorrect. Index removal is unrelated.
+			</Explanation>
+		</Option>
+
+		<Option key="D">
+			<Answer>Applying 3NF</Answer>
+			<Explanation>
+				Incorrect. That is normalization.
+			</Explanation>
+		</Option>
+	</Question>
+	
+</Quiz>
